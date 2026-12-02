@@ -51,7 +51,3 @@ def test_mochila_vs_fuerza_bruta():
         assert r["peso_total"] <= cap
         assert sum(v for _, _, v in r["seleccionados"]) == r["valor_maximo"]
 
-
-@pytest.mark.skip(reason="El TSP con ramificación y poda aún no está en ninguna rama")
-def test_tsp_pendiente():
-    pass
