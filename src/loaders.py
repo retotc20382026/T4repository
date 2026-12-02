@@ -129,6 +129,37 @@ def build_distance_matrix(nodes, k=12, seed=42):
     return ids, [[_haversine_km(nodes[a], nodes[b]) for b in ids] for a in ids]
 
 
+# ---------------- Exportación para los módulos del equipo ----------------
+def export_calles_motor(edges, ruta):
+    """CSV para grafo.leer_calles: origen_id,destino_id,distancia,sentido."""
+    with open(ruta, "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["origen_id", "destino_id", "distancia", "sentido"])
+        for u, v, peso, dirigido in edges:
+            w.writerow([u, v, peso, "unico" if dirigido else "doble"])
+
+
+def export_capacidades(edges, ruta, seed=42):
+    """Capacidades SINTÉTICAS (autos/hora) para flujo máximo: el dataset no las trae."""
+    rng = random.Random(seed)
+    with open(ruta, "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["origen_id", "destino_id", "capacidad", "sentido"])
+        for u, v, _, dirigido in edges:
+            w.writerow([u, v, rng.randrange(500, 3001, 100),
+                        "unico" if dirigido else "doble"])
+
+
+def export_dag(nodes, edges, ruta):
+    """Subgrafo SIN ciclos: cada arista va del nodo de menor al de mayor rango."""
+    rango = {n: i for i, n in enumerate(sorted(nodes, key=str))}
+    with open(ruta, "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["origen_id", "destino_id", "distancia", "sentido"])
+        for u, v, peso, _ in edges:
+            a, b = (u, v) if rango[u] < rango[v] else (v, u)
+            w.writerow([a, b, peso, "unico"])
+
 # ---------------- Punto de entrada ----------------
 def load_dataset(path, k=12):
     """Carga un directorio con CSVs o un .json y devuelve todo lo que necesitan los módulos."""
