@@ -25,6 +25,9 @@ def flujo_maximo(calles, fuente, sumidero):
         if doble:
             arcos.append((destino, origen, capacidad))
 
+    if any(c < 0 for _, _, c in arcos):
+        raise ValueError('capacidad negativa')
+
     residual = {}
     for origen, destino, capacidad in arcos:
         residual.setdefault(origen, {})
@@ -32,7 +35,9 @@ def flujo_maximo(calles, fuente, sumidero):
         residual[origen][destino] = residual[origen].get(destino, 0) + capacidad
         residual[destino].setdefault(origen, 0)
 
-    if fuente not in residual or sumidero not in residual or fuente == sumidero:
+    if fuente not in residual or sumidero not in residual:
+        raise ValueError('nodo inexistente en el grafo')
+    if fuente == sumidero:
         return 0, []
 
     # Edmonds-Karp: siempre se aumenta por el camino mas corto (BFS)
