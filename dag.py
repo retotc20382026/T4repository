@@ -27,6 +27,8 @@ def orden_topologico(grafo):
 
 
 def ruta_minima(grafo, origen, destino):
+    if origen not in grafo or destino not in grafo:
+        raise ValueError('nodo inexistente en el grafo')
     dist = {origen: 0}
     previo = {}
     for nodo in orden_topologico(grafo):
