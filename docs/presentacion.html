@@ -1,0 +1,854 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Urban OS</title>
+<style>
+:root{
+  --b900:#0a2a66; --b700:#1546a8; --b600:#1e5fd9; --b500:#3b7bf0; --b300:#8fb4f7;
+  --b200:#c4d7fb; --b100:#e4edfd; --b50:#f4f8ff;
+  --ink:#13203b; --muted:#5a6b8c; --line:#dbe5f6; --warn:#e4572e; --ok:#1e5fd9;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:#fff;color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+button,input,select{font:inherit}
+.slide{display:none;min-height:100vh;padding:40px 64px 96px;flex-direction:column;gap:22px;max-width:1320px;margin:0 auto}
+.slide.active{display:flex;animation:entra .35s ease}
+@keyframes entra{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.tag{display:inline-block;align-self:flex-start;background:var(--b100);color:var(--b700);font-weight:600;font-size:14px;padding:4px 12px;border-radius:999px;letter-spacing:.3px}
+h1{font-size:72px;margin:0;color:var(--b900);letter-spacing:-1px}
+h2{font-size:40px;margin:8px 0 0;color:var(--b900)}
+h3{font-size:20px;margin:0 0 8px;color:var(--b700)}
+p,li{font-size:20px;line-height:1.5}
+ul{margin:0;padding-left:22px}
+li{margin:6px 0}
+.muted{color:var(--muted)}
+.small{font-size:15px}
+.two{display:grid;grid-template-columns:5fr 6fr;gap:32px;align-items:start}
+.card{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:20px}
+.card.soft{background:var(--b50)}
+.big{font-size:22px}
+.o{display:inline-block;background:var(--b700);color:#fff;font-weight:600;padding:4px 12px;border-radius:8px;font-size:16px;margin:4px 6px 0 0}
+.o.l{background:var(--b100);color:var(--b700)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{background:var(--b600);color:#fff;border:0;border-radius:10px;padding:9px 16px;cursor:pointer;font-weight:600}
+.btn:hover{background:var(--b700)}
+.btn.sec{background:var(--b100);color:var(--b700)}
+.btn.sec:hover{background:var(--b200)}
+select{max-width:190px}
+select,input[type=text],input[type=number]{border:1.5px solid var(--b200);border-radius:10px;padding:8px 10px;background:#fff;color:var(--ink);min-width:0}
+input[type=range]{accent-color:var(--b600);width:220px}
+label{font-size:15px;color:var(--muted)}
+.res{margin-top:12px;font-size:18px}
+.res b{color:var(--b700)}
+.stat{font-size:34px;font-weight:700;color:var(--b600)}
+.grid{display:grid;gap:16px}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+.g5{grid-template-columns:repeat(5,1fr)}
+.click{cursor:pointer;transition:all .15s}
+.click:hover{border-color:var(--b300);transform:translateY(-2px)}
+.sel{border-color:var(--b600)!important;background:var(--b50)}
+.chip{display:inline-block;border:1.5px solid var(--b200);border-radius:999px;padding:4px 12px;margin:3px;font-size:15px;background:#fff}
+.chip.on{background:var(--b600);border-color:var(--b600);color:#fff}
+.code{font-family:Consolas,monospace;background:var(--b50);border:1px solid var(--line);border-radius:8px;padding:2px 8px;font-size:.9em}
+.list{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:12px}
+.list div{display:flex;justify-content:space-between;padding:6px 12px;font-size:15px;border-bottom:1px solid var(--line)}
+.list div.ok{background:var(--b100);color:var(--b900);font-weight:600}
+.list div.no{color:#9aa7bf;text-decoration:line-through}
+.list div.cur{outline:2px solid var(--b600);outline-offset:-2px}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);font-size:16px}
+th{color:var(--muted);font-weight:600;font-size:14px}
+tr.click:hover td{background:var(--b50)}
+tr.sel td{background:var(--b100)}
+.barra{height:12px;background:var(--b500);border-radius:6px;min-width:3px}
+
+/* mapa */
+svg.mapa{width:100%;height:auto;max-height:min(440px,calc(100vh - 330px));min-height:220px;background:var(--b50);border-radius:14px;border:1.5px solid var(--line)}
+.e{stroke:#b9c7e2;stroke-width:2.5;fill:none;transition:stroke .2s}
+.e.on{stroke:var(--b500);stroke-width:4}
+.e.path{stroke:var(--b900);stroke-width:6}
+.e.cut{stroke:var(--warn);stroke-width:6}
+.e.off{stroke:#d5deee;stroke-dasharray:5 6}
+.n circle{fill:#fff;stroke:var(--b600);stroke-width:2;transition:fill .2s}
+.n text{font-size:12px;font-weight:700;fill:var(--b700);text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.n.visit circle{fill:var(--b200)}
+.n.path circle,.n.start circle{fill:var(--b700);stroke:var(--b900)}
+.n.path text,.n.start text{fill:#fff}
+.n.dim{opacity:.25}
+.n:hover circle{stroke-width:4}
+
+/* trie y kmp */
+.cajas{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.caja{min-width:38px;height:42px;border-radius:8px;border:2px solid var(--b200);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;background:#fff;flex-direction:column;line-height:1.1}
+.caja.ok{background:var(--b600);border-color:var(--b600);color:#fff}
+.caja.no{border-color:var(--warn);color:var(--warn)}
+.caja small{font-size:11px;font-weight:600;opacity:.8}
+.sug{display:flex;justify-content:space-between;border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;margin:6px 0;cursor:pointer;font-size:17px}
+.sug:hover{border-color:var(--b500);background:var(--b50)}
+.texto{font-family:Consolas,monospace;font-size:17px;letter-spacing:1px;word-break:break-all;background:var(--b50);padding:10px;border-radius:10px}
+mark{background:var(--b600);color:#fff;border-radius:3px;padding:0 1px}
+
+/* flujo eps */
+.eps{display:grid;grid-template-columns:1fr 40px 1.3fr 40px 1fr;align-items:stretch;gap:8px}
+.flecha{display:flex;align-items:center;justify-content:center;font-size:34px;color:var(--b300)}
+.pieza{border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;margin:6px 0;font-size:16px;background:#fff}
+.pieza.on{background:var(--b600);color:#fff;border-color:var(--b600)}
+.pasos{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap}
+.paso{flex:1;min-width:150px;text-align:center}
+.paso .num{width:34px;height:34px;border-radius:50%;background:var(--b600);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;margin:0 auto 8px}
+
+/* portada */
+.portada{justify-content:center;background:radial-gradient(circle at 85% 20%,var(--b100),transparent 45%),radial-gradient(circle at 10% 90%,var(--b50),transparent 40%)}
+.portada .sub{font-size:28px;color:var(--b700);margin:10px 0 28px}
+
+/* barra inferior */
+nav{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.95);border-top:1px solid var(--line);display:flex;align-items:center;gap:14px;padding:10px 20px;z-index:5}
+nav .tit{flex:1;color:var(--muted);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.puntos{display:flex;gap:6px}
+.punto{width:10px;height:10px;border-radius:50%;background:var(--b200);cursor:pointer;border:0;padding:0}
+.punto.on{background:var(--b600);transform:scale(1.3)}
+.prog{position:fixed;top:0;left:0;height:4px;background:var(--b600);transition:width .3s;z-index:6}
+.cnt{font-weight:600;color:var(--b700);font-size:15px;min-width:56px;text-align:center}
+
+@media (max-width:900px){
+  .slide{padding:24px 16px 96px}
+  .two,.g3,.g4,.g5,.eps{grid-template-columns:1fr}
+  .flecha{transform:rotate(90deg);height:30px}
+  h1{font-size:46px} h2{font-size:30px} p,li{font-size:17px}
+  .puntos{display:none}
+}
+</style>
+</head>
+<body>
+<div class="prog" id="prog"></div>
+
+<!-- 1 -->
+<section class="slide portada" data-t="Portada">
+  <span class="tag">Reto · Periodo 3 · Equipo T4</span>
+  <h1>Urban OS</h1>
+  <div class="sub">Motor algorítmico para una Smart City</div>
+  <div class="row">
+    <span class="o">4 módulos</span><span class="o">8 algoritmos</span><span class="o">Python</span><span class="o">Menú de consola (CLI)</span><span class="o l">Todo desde cero</span>
+  </div></section>
+
+<!-- 2 -->
+<section class="slide" data-t="El reto">
+  <div><span class="tag">El reto</span><h2>Elegir 4 de 5 módulos</h2></div>
+  <div class="two">
+    <div>
+      <ul>
+        <li>La ciudad necesita un motor que procese <b>datos urbanos</b>: calles, tráfico y suministros.</li>
+        <li>Solo se podían hacer <b>4 de los 5</b> módulos.</li>
+        <li>Todo programado <b>desde cero</b> (sin networkx ni scipy).</li>
+        <li>Los datos se leen de archivos <b>.csv o .json</b>, nada escrito a mano en el código.</li>
+      </ul>    </div>
+    <div>
+      <div class="grid" id="mods"></div>
+      <div class="card soft res" id="modInfo" style="margin-top:14px;display:none"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="slide" data-t="El equipo">
+  <div><span class="tag">El equipo</span><h2>Cuatro roles, un solo motor</h2></div>
+  <div class="grid g4">
+    <div class="card"><h3>Core 1</h3><p><b>Módulos 2 y 3</b> (grafos)</p><p class="small muted">Dijkstra, DAG, Kruskal y Flujo máximo. Estructura base: la lista de adyacencia (<span class="code">grafo.py</span>).</p></div>
+    <div class="card"><h3>Core 2</h3><p><b>Módulos 1 y 4</b> (cadenas y DP)</p><p class="small muted">Trie, KMP, Mochila y Agente Viajero con poda.</p></div>
+    <div class="card"><h3>Integration Architect</h3><p><b>Repositorio</b></p><p class="small muted">Ramas, revisa y fusiona los Pull Requests, une todo en <span class="code">main.py</span> y configura GitHub Actions.</p></div>
+    <div class="card"><h3>Data &amp; QA</h3><p><b>Datos y pruebas</b></p><p class="small muted">Datos de muestra, limpieza (<span class="code">loaders.py</span>), archivos para cada módulo y pruebas.</p></div>
+  </div>
+  <div class="card soft"><p style="margin:0">Cada quien trabajó en su propia rama <span class="code">feature/...</span> y todo el código entró a <span class="code">main</span> por Pull Request.</p></div>
+</section>
+
+<!-- 4 -->
+<section class="slide" data-t="Arquitectura EPS">
+  <div><span class="tag">Arquitectura</span><h2>Entradas → Procesos → Salidas</h2></div>  <div class="eps">
+    <div class="card"><h3>Entradas</h3><div id="epsIn"></div></div>
+    <div class="flecha">➜</div>
+    <div class="card"><h3>Procesos</h3>
+      <div class="pieza" style="background:var(--b50)"><b>loaders.py</b> limpia y valida los datos</div>
+      <div class="pieza" style="background:var(--b50)">Arma el grafo, el trie y las listas en memoria</div>
+      <div id="epsAlg" class="row" style="margin-top:8px"></div>
+    </div>
+    <div class="flecha">➜</div>
+    <div class="card"><h3>Salidas</h3>
+      <div class="pieza">Resultado en pantalla</div>
+      <div class="pieza"><span class="code">results/&lt;algoritmo&gt;.json</span></div>
+      <div class="pieza"><span class="code">results/tiempos.csv</span> con el tiempo de cada corrida</div>
+    </div>
+  </div>
+  <div class="card soft"><p style="margin:0">Se corre con <span class="code">python main.py</span> (usa <span class="code">data/sample</span>) o <span class="code">python main.py carpeta_o_json</span>. Sale un menú del 1 al 8, uno por algoritmo.</p></div>
+</section>
+
+<!-- 5 -->
+<section class="slide" data-t="Los datos">
+  <div><span class="tag">Datos</span><h2>Datos reales de Toluca</h2></div>
+  <div class="two">
+    <div>
+      <div class="grid g3">
+        <div class="card soft"><div class="stat">15</div>intersecciones</div>
+        <div class="card soft"><div class="stat">22</div>calles</div>
+        <div class="card soft"><div class="stat">10,000</div>registros de tráfico</div>
+        <div class="card soft"><div class="stat">10</div>suministros</div>
+        <div class="card soft"><div class="stat">5</div>calles en catálogo</div>
+        <div class="card soft"><div class="stat">103</div>pruebas</div>
+      </div>
+      <ul style="margin-top:14px">
+        <li>La limpieza quita calles sin distancia, negativas, repetidas o con nodos que no existen.</li>
+        <li>Genera archivos listos para cada módulo: <span class="code">calles_motor.csv</span>, <span class="code">capacidades.csv</span> y <span class="code">dag.csv</span>.</li>
+        <li>Para las pruebas de estrés se bajó la red vial completa de Toluca de OpenStreetMap: <b>46,801 intersecciones</b> y <b>52,691 calles</b>.</li>
+        <li>Los datasets grandes no se suben al repo (<span class="code">.gitignore</span>).</li>
+      </ul>
+    </div>
+    <div>
+      <svg class="mapa" id="mapaDatos"></svg>
+      <p class="small muted" id="datosInfo">Las flechas son calles de un solo sentido.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 6 Trie -->
+<section class="slide" data-t="Módulo 1 · Trie">
+  <div><span class="tag">Módulo 1 · Tráfico y búsqueda</span><h2>Autocompletado con Trie</h2></div>
+  <div class="two">
+    <div>
+      <ul>
+        <li>Un árbol donde <b>cada letra es un paso</b>.</li>
+        <li>Para buscar <b>"Zara"</b> solo se dan 4 pasos, sin importar si hay 5 o 200,000 calles.</li>
+        <li>Cada nodo guarda ya su <b>top de calles</b> más buscadas, así que la respuesta sale al instante.</li>
+      </ul>
+      <p><span class="o">Búsqueda O(L)</span><span class="o l">L = largo del prefijo</span></p>
+    </div>
+    <div class="card">
+      <div class="row"><label>Prefijo</label><input type="text" id="trieIn" value="Zara" style="flex:1"></div>
+      <div class="cajas" id="trieCajas"></div>
+      <div id="trieRes"></div>      <div class="row"><input type="text" id="trieNueva" placeholder="Nueva calle" style="flex:1"><button class="btn sec" id="trieAdd">Agregar</button></div>
+      <p class="small muted" id="trieNodos"></p>
+    </div>
+  </div>
+</section>
+
+<!-- 7 KMP -->
+<section class="slide" data-t="Módulo 1 · KMP">
+  <div><span class="tag">Módulo 1 · Tráfico y búsqueda</span><h2>Patrones de tráfico con KMP</h2></div>
+  <div class="two">
+    <div>
+      <ul>
+        <li>El registro es un texto: <b>V</b> verde, <b>R</b> rojo, <b>A</b> amarillo, <b>B</b> bloqueo.</li>
+        <li>Buscamos un patrón de error, por ejemplo <b>RRVAR</b>.</li>
+        <li>KMP usa una <b>tabla de fallos</b>: cuando algo no coincide, sabe cuánto puede saltar y <b>nunca regresa</b> en el texto.</li>
+      </ul>
+      <p><span class="o">O(n + m)</span><span class="o l">n = texto, m = patrón</span></p>
+    </div>
+    <div class="card">
+      <div class="row"><label>Patrón (V, R, A, B)</label><input type="text" id="kmpIn" value="RRVAR" style="flex:1"></div>
+      <p class="small muted" style="margin:10px 0 0">Tabla de fallos</p>
+      <div class="cajas" id="kmpTabla"></div>
+      <div class="res" id="kmpRes"></div>
+      <svg id="kmpBarra" viewBox="0 0 1000 40" style="width:100%;height:40px;background:var(--b50);border-radius:8px;margin:8px 0"></svg>
+      <div class="texto" id="kmpTexto"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 8 Dijkstra -->
+<section class="slide" data-t="Módulo 2 · Dijkstra">
+  <div><span class="tag">Módulo 2 · Ruteo de emergencias</span><h2>Ruta más corta con Dijkstra</h2></div>
+  <div class="two">
+    <div>
+      <ul>
+        <li>¿Por dónde llega más rápido la ambulancia?</li>
+        <li>Siempre visita el nodo <b>más cercano</b> que falte. Para sacarlo rápido usamos un <b>min-heap</b> hecho a mano.</li>
+        <li>Respeta las calles de un solo sentido.</li>
+      </ul>
+      <p><span class="o">O((V + E) log V)</span><span class="o l">E = calles, V = intersecciones</span></p>
+      <div class="card soft res" id="dijRes"></div>
+    </div>
+    <div class="card">
+      <div class="row">
+        <label>Origen</label><select id="dijO"></select>
+        <label>Destino</label><select id="dijD"></select>
+        <button class="btn" id="dijGo">Calcular</button>
+      </div>
+      <svg class="mapa" id="mapaDij" style="margin-top:10px"></svg>
+      <p class="small muted">Azul claro = nodos que visitó, en orden. Azul fuerte = ruta final.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 9 DAG -->
+<section class="slide" data-t="Módulo 2 · DAG">
+  <div><span class="tag">Módulo 2 · Ruteo de emergencias</span><h2>Calles de un solo sentido (DAG)</h2></div>
+  <div class="two">
+    <div>
+      <ul>
+        <li>Un DAG es un grafo con flechas y <b>sin ciclos</b>.</li>
+        <li>Primero se acomodan los nodos en <b>orden topológico</b> (nadie aparece antes de quien lo apunta).</li>
+        <li>Luego se relajan las aristas en ese orden: <b>una sola pasada</b>.</li>
+        <li>Sirve para la ruta mínima y para el <b>camino crítico</b> (el más largo).</li>
+      </ul>
+      <p><span class="o">O(V + E)</span></p>
+      <p class="small muted" style="margin-bottom:4px">Orden topológico</p>
+      <div id="dagOrden"></div>
+      <div class="card soft res" id="dagRes"></div>
+    </div>
+    <div class="card">
+      <div class="row">
+        <button class="btn" id="dagCrit">Camino crítico</button>
+        <label>o ruta de</label><select id="dagO"></select><label>a</label><select id="dagD"></select>
+        <button class="btn sec" id="dagGo">Ruta mínima</button>
+      </div>
+      <svg class="mapa" id="mapaDag" style="margin-top:10px"></svg>
+    </div>
+  </div>
+</section>
+
+<!-- 10 Kruskal -->
+<section class="slide" data-t="Módulo 3 · Kruskal">
+  <div><span class="tag">Módulo 3 · Infraestructura</span><h2>Fibra óptica con Kruskal</h2></div>
+  <div class="two">
+    <div>
+      <ul>
+        <li>Queremos conectar <b>todos</b> los puntos con el <b>menor costo</b>.</li>
+        <li>Ordenamos las calles de la más barata a la más cara.</li>
+        <li>Tomamos cada una <b>si no forma ciclo</b>. Eso lo revisa <b>Union-Find</b> casi en O(1).</li>
+      </ul>
+      <p><span class="o">O(E log E)</span><span class="o l">lo caro es ordenar</span></p>
+      <div class="row"><button class="btn" id="krSig">Siguiente calle</button><button class="btn sec" id="krTodo">Todo</button><button class="btn sec" id="krReset">Reiniciar</button></div>
+      <div class="res" id="krRes"></div>
+    </div>
+    <div class="grid" style="grid-template-columns:3fr 2fr">
+      <svg class="mapa" id="mapaKr"></svg>
+      <div class="list" id="krLista" style="max-height:440px"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 11 Flujo -->
+<section class="slide" data-t="Módulo 3 · Flujo máximo">
+  <div><span class="tag">Módulo 3 · Evacuación</span><h2>Flujo máximo (Edmonds-Karp)</h2></div>
+  <div class="two">
+    <div>
+      <ul>
+        <li>Cada calle tiene una <b>capacidad</b> (autos por hora).</li>
+        <li>Buscamos caminos con espacio libre usando <b>BFS</b> y los llenamos, hasta que ya no quede ninguno.</li>
+        <li>Las calles <span style="color:var(--warn);font-weight:700">rojas</span> son los <b>cuellos de botella</b>. Su suma es igual al flujo máximo.</li>
+      </ul>
+      <p><span class="o">O(V · E²)</span></p>
+      <div class="card soft res" id="flRes"></div>
+      <p class="small muted">Las capacidades son sintéticas: el dataset no las trae.</p>
+    </div>
+    <div class="card">
+      <div class="row">
+        <label>Fuente</label><select id="flO"></select>
+        <label>Sumidero</label><select id="flD"></select>
+        <button class="btn" id="flGo">Calcular</button>
+      </div>
+      <svg class="mapa" id="mapaFl" style="margin-top:10px"></svg>
+      <p class="small muted">Lo grueso de cada calle = cuántos autos pasan por ahí.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 12 Mochila -->
+<section class="slide" data-t="Módulo 4 · Mochila">
+  <div><span class="tag">Módulo 4 · Logística</span><h2>Carga del camión (Mochila 0/1)</h2></div>
+  <div class="two">
+    <div>
+      <ul>
+        <li>El camión aguanta cierto peso. ¿Qué suministros subimos para tener el <b>mayor valor</b>?</li>
+        <li>Programación dinámica: una tabla que guarda, para cada peso, <b>el mejor valor posible</b>.</li>
+        <li>Al final se recorre la tabla hacia atrás para saber <b>qué</b> se subió.</li>
+      </ul>
+      <p><span class="o">O(N · W)</span><span class="o l">N = suministros, W = capacidad</span></p>
+    </div>
+    <div class="card">
+      <div class="row"><label>Capacidad del camión</label><input type="range" id="moCap" min="0" max="123" value="50"><b id="moCapV">50 kg</b></div>
+      <div class="res" id="moRes"></div>
+      <div style="height:14px;background:var(--b100);border-radius:7px;margin:8px 0 14px;overflow:hidden"><div id="moBar" style="height:100%;background:var(--b600);width:0;transition:width .2s"></div></div>
+      <table><thead><tr><th></th><th>Suministro</th><th>Peso</th><th>Valor</th></tr></thead><tbody id="moTabla"></tbody></table>
+    </div>
+  </div>
+</section>
+
+<!-- 13 TSP -->
+<section class="slide" data-t="Módulo 4 · Agente viajero">
+  <div><span class="tag">Módulo 4 · Logística</span><h2>Agente viajero con poda</h2></div>
+  <div class="two">
+    <div>
+      <ul>
+        <li>Recoger valores en varios puntos y <b>regresar al inicio</b> con la ruta más corta.</li>
+        <li>Probar todas las rutas es <b>O(N!)</b>: con 12 puntos son casi 40 millones.</li>
+        <li><b>Poda:</b> si un camino a medias ya cuesta más que la mejor ruta encontrada, se descarta toda esa rama.</li>
+      </ul>
+      <p><span class="o">Peor caso O(N!)</span><span class="o l">la poda casi nunca llega ahí</span></p>
+      <div class="card soft res" id="tspRes"></div>
+    </div>
+    <div class="card">
+      <div class="row"><label>Puntos</label><input type="range" id="tspN" min="4" max="12" value="12"><b id="tspNV">12</b><button class="btn" id="tspGo">Resolver</button></div>
+      <svg class="mapa" id="mapaTsp" style="margin-top:10px"></svg>
+      <p class="small muted">Empieza y termina en el nodo 1 (Palacio de Gobierno). Distancia en línea recta.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 14 Complejidad -->
+<section class="slide" data-t="Complejidad y estrés">
+  <div><span class="tag">Complejidad y pruebas de estrés</span><h2>¿Escala con datos grandes?</h2></div>
+  <div class="two" style="grid-template-columns:3fr 2fr">
+    <div class="card" style="padding:8px 12px">
+      <table>
+        <thead><tr><th>Algoritmo</th><th>Tiempo</th><th>Espacio</th><th>Prueba de estrés</th><th>Tardó</th><th style="width:22%"></th></tr></thead>
+        <tbody id="cxTabla"></tbody>
+      </table>
+    </div>
+    <div>
+      <div class="card soft" id="cxCaja" style="display:none"><h3 id="cxTit"></h3><p id="cxTxt" style="margin:0"></p></div>
+      <p class="small muted">Medido en una computadora del equipo con la red vial real de Toluca (OpenStreetMap) y el registro de tráfico de 1 millón de caracteres del profesor. Trie y DAG con datos generados al azar. Las capacidades del flujo son inventadas porque el dataset no las trae.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 15 Git -->
+<section class="slide" data-t="Cómo trabajamos">
+  <div><span class="tag">Flujo de trabajo</span><h2>Git, Pull Requests y CI</h2></div>
+  <div class="pasos" id="gitPasos"></div>
+  <div class="card soft res" id="gitInfo" style="display:none"></div>
+  <div class="grid g4">
+    <div class="card"><div class="stat">25</div>Pull Requests</div>
+    <div class="card"><div class="stat">14</div>ramas feature/</div>
+    <div class="card"><div class="stat">103</div>pruebas</div>
+    <div class="card"><div class="stat">✓</div>GitHub Actions en cada PR</div>
+  </div>
+</section>
+
+<!-- 16 Cierre -->
+<section class="slide" data-t="Cierre">
+  <div><span class="tag">Cierre</span><h2>Lo que logramos</h2></div>
+  <div class="two">
+    <ul>
+      <li><b>4 módulos y 8 algoritmos</b> funcionando juntos en un solo menú.</li>
+      <li>Todo <b>desde cero</b>: heap, Union-Find, trie, tablas de DP.</li>
+      <li>Los datos se leen de archivos, <b>nada escrito a mano</b> en el código.</li>
+      <li>Escala: Dijkstra y Kruskal sobre <b>toda la red vial de Toluca</b> en menos de 0.1 s.</li>
+      <li>Trabajo con ramas, PRs, pruebas y CI como en un equipo real.</li>
+    </ul>
+    <div class="card soft">
+      <h3>Para correrlo</h3>
+      <p><span class="code">python main.py</span></p>
+      <p><span class="code">python -m pytest tests</span></p>
+      <h2 style="margin-top:30px">¡Gracias!</h2>
+      <p class="muted">¿Preguntas?</p>
+    </div>
+  </div>
+</section>
+
+<nav>
+  <button class="btn sec" id="ant">←</button>
+  <span class="cnt" id="cnt"></span>
+  <button class="btn" id="sig">→</button>
+  <span class="tit" id="tit"></span>
+  <div class="puntos" id="puntos"></div>
+  <button class="btn sec" id="fs" title="Pantalla completa (F)">⛶</button>
+</nav>
+
+<script>
+// ---------- datos de muestra (data/sample) ----------
+const NODES=[[1,19.2925,-99.6569,"Palacio de Gobierno"],[2,19.291,-99.658,"Catedral de Toluca"],[3,19.2885,-99.654,"Cosmovitral"],[4,19.285,-99.655,"Alameda Central"],[5,19.28,-99.66,"Estadio Nemesio Diez"],[6,19.282,-99.645,"Terminal de Autobuses"],[7,19.295,-99.65,"Hospital General"],[8,19.29,-99.64,"Parque Metropolitano"],[9,19.275,-99.65,"Estación de Bomberos Sur"],[10,19.3,-99.66,"Ciudad Universitaria UAEMex"],[11,19.2855,-99.648,"Mercado Benito Juárez"],[12,19.2895,-99.662,"Teatro Morelos"],[13,19.297,-99.655,"Plaza Sendero"],[14,19.278,-99.652,"Cruz Roja"],[15,19.293,-99.665,"Museo de Bellas Artes"]];
+// origen, destino, distancia, doble sentido (1) o un sentido (0)
+const CALLES=[[1,2,250,1],[1,3,600,0],[2,4,800,1],[3,4,750,1],[4,5,1200,0],[3,6,1500,1],[4,6,1100,1],[1,7,900,0],[13,7,1500,1],[12,2,400,1],[12,10,2200,0],[10,15,1300,1],[1,15,850,1],[6,8,1400,1],[8,3,1600,0],[11,4,650,1],[11,6,500,1],[14,5,800,1],[14,9,450,1],[9,6,2100,0],[14,4,1300,1],[7,1,950,0]];
+const CAPS=[2500,800,500,2800,1300,1200,1200,900,2800,800,2600,2800,2200,700,2300,1800,600,500,700,1100,1200,2100];
+const DAG=[[1,2,250],[1,3,600],[2,4,800],[3,4,750],[4,5,1200],[3,6,1500],[4,6,1100],[1,7,900],[13,7,1500],[12,2,400],[10,12,2200],[10,15,1300],[1,15,850],[6,8,1400],[3,8,1600],[11,4,650],[11,6,500],[14,5,800],[14,9,450],[6,9,2100],[14,4,1300],[1,7,950]];
+const ITEMS=[["Agua",10,60],["Botiquin",5,100],["Generador",30,120],["Mantas",8,40],["Radio",3,70],["Alimentos",15,80],["Combustible",20,90],["Linternas",2,30],["Tienda",12,50],["Herramientas",18,65]];
+const STREETS=["Zaragoza","Zapata","Zaragoza Norte","Reforma","Juarez"];
+const TSP_IDS=[1,10,11,12,13,14,15,4,5,6,7,9];
+const LOG="RVVVVRVBVVVVVAVAVVRVVVRBRVRAVAVVVBAVVRVRVRBVABAVVVAVVRRVVAVRVBVVRVVVVVVVARRVVVVBAVRVVVVVVAVVVAVRVAVRVVAVVVBVRVBRVAAVVVVVVBVVVVVVVABAVVVVVRARVAVRAAAAVVARVVVRVVVRVBVVVRVVAVRVAVRVRBVVRRRRBVVVVARAVVRVVAVVRARRVVRBVVVVVVVVVVAVVVVRVVVVBRRVVAVRVVVVVVVVVARVARABARRVVVVAVVVVVAAAVBVRVRARRRVRRVVVBVRVVVVAVAAVVVVVVRVAVVVVAVVVAVRVAVBVRRVVVRVBVAVAAVVVRRVBVAAVRVAVVVVARVAAVRBAVVARVVAAVARVVAAVVVRVVVVRVAVVVVVAAAAAVAVVAVVVAVVVRVRRAVARVVVVVVVRVAARVVVVVVAVVVVAVAAVRVVVVVVAAVAVAAVVAVVVVRVRVVAAVVRVRBRVVVAVRAVAARVRRVAVVBVVVAAVVAAVAVAVVVVVAARVRRVVVVVAVVVVRAAVVVVAAABAAVBAVVVVVABRVVVRAVVVVVVRVVVVVBAVAVRAVVVAVVARVVVVVVAAVVVVVVVVVVAVVVARAAVVRVVVVVVVVVARVVABVVVVAAVAVRVAVVVVABVRRVVVVVAVVVRAVVVVVVVVRVVVVVVRVVAVVVVBVRVVVARBVRVAVAVVBVRARARVVVBVRVVVVVVRAVVVRVAABAVBVVVVVVAVVARVBVVAVVRRVAVVVAVAVAVVVRABRVVVBBVVVAVVVVVAVAVVBVARBVVAVVVAVVARVBVVVVVAVRARVAVAVRBVVARVVVRVVARVAAVVVVARVVARAAVVAVAAVBBVAAVVRVAVVVBVRVVVVARVVRVRVRVVAVARVVAVVVVBAVVRBVVVVVVVVARVAVVVVAVBVVRVBRVRVRAVAAVRRVVAAVVABVVRAVVAVAVRVVVVVRVAVAVAVVRVARAVAVVAVVVAVRRRRRRVAARAARRVAVBRRVVAAVVVVAAVARVAVVVAVVVARVVVAAVARARVVAVVVAVRBAVVVVVVVRRVAVVVBAVRARAAVRRVVVVRAAVVVVRABBVVAVVVVVVVRVRVVAVVAVVVVRVVVAVVAVVRVVRAVVVVAVVAVVVARVRVVVAVVAARABVVVAAVVVVRRAAVVAVVBRAVVABRAAVARVAARVVABAVVVVVAVVVVVAVAVVAVVVVVRVVVVAVVAVRVVVBVVRVVVAVVVRBARVVVVVVRARRVVVRAVBVAVVBRBVVARVAAVRVVAVAVVRAVAAVABBAVARVAVAAVVRAVVRARVAAVAVVVBVVRVVBVRVAVARVVAAVVVVVVVVVRVVRVBVVVVVAVRAVAVVVBVAAVRVVVAVVVVVVVBVVVRARARVAVVVRAVVVVBVVRBVVVRBVVRRVVRAAVVRAVVVAVRRVAVAVVAAAVRRRVVAVAVVVVVBVVRVRVVAVVVAAVVVAAVAVVVVAVVARBVAVVBVVVRVVRVVAAAVVVVVVVAVVVVVVVAVVVVVRVAVVVVVVVAVAAVARVVAVVVAAVVAAVVAVVVVVABVVBVVVVAVRVAVAVAVVBARBABVVRRBVRVAVAVVVVRRVARAVAVAVAVRVVVVBVVVRRVVAVAVVVAARVVVAVAVVVBVVRVVAVBVRVAARRVAVBVRVABVBVVVAVVAAVRVAAAVVVRVAAVVVARVVVVVRBVVVVVVVAAVVRAVRVRVVVVAVVAVVVAVVVVVVVVVVRVAVVRAAVVAAVVRVVVRVARBVVVAVAAVRVVRVVVVVVVBAARVRVVRRVVVVVVARVVAVBRVVAAVVVRVVVVVVRVVAVVAVAVVVVRVVBVVVVVVBVAVVAVVAVBVRVBVBVAVVRVRBVRBABVVAVBVVVAVVVBRVRVVAVARVVRVVVVVARVVRVRVVRVVVBVVVVVVVBVVVAAVVVVBVRAABVAVVVVABVRVVBAVVVVVVABVAVVAVVBBVAVAVVAAVRVVVVVVVVVAAAVVVVVVVVRVVVVAVVVABVVBRVBVVVAVRVAVVVVVVVBVVVBVVVAAVVRVVBAVRRVBVVBVVVAVVAVVVAVVVVVRVAVVAVVARVAVVVVVAVVARAVVRVVRVVVAVVVRAVVVVRABVBARVAARRARVVAVVRRBVAVRVVVVVRVARVRVVVVVRVAVVVVVRVBVVRVVVBVVVVVRVRAVAVVVRRBBRAAAAVARRRVVVRAVAVVAAVAVAVVARAVVAVVRVVBAAVVVVVAAVVRVVVVARVAVVBVVVVVVAVVVVBVAAVAVVVRVARAVVBVVRVRVVVVVVVVAVAVVAARAAAAVRAAVVAVVVVAVRRAVAVVVVVBVVVVVVVVVVRVVVVRVAVAAVVVVRAVVVRRARVVRVVBRVRAVVAVVAVVVBVVBRVVAVVRVRVAVVVRVARRVRVRARARVAVVVVVRVVVVAAVBVAAVVRRAVRAVVVVVVBVBVRVVAAVRVVVAVVBAVVVRVVAVARAARVVAAVRVAVVVAVVAVVBVVVVAVVABVVAABVAAVRVAAVVVRBVVVVRRVVVVVVRVVVABRBVRRVAAAVVBVVAVAAVVAVBVVVVVVVVAVARAVVRBVVBVVRVVARAVRRAVVVVVAVVVVVVVVRVVVRAAVRAAVVAVVRVRBAVAAAARVAVVRVVRRVVBBAVAVAVAVVVVRVVVRVRAVAVVBVRVAVVVBVRRVVRVARRVRVVVVVVVRVAVVVVAVBVAVARARVVRVRVVRRVRVVVVRVVAVAVVAVVVVVVVRRVVVABVVVVVVVVVVAAVVRRVVVVVVVVRVVRVVRARARVVRVVAVRVBRABVVVAVRAVRVVRVVVVVBVVRBRVVAVVVVVVVABRVAVVAAAVAVVBAABVVVVARVVVVVRAVVVRVAVAVVVBRVVVAVVVVVRAAAVAVVVRVVVVAARVVVARVVVVVVAVRBAARRVVRVVVVVVBVARRVVVVVVRVABAVRRVVVAVVVAAVAVVVAVAVVVAVVABARAVVVAAVVABVVAVAAVAVVVVVAVVVVAAVVVRVVARVRVVVVRRVBVVVVARAVBVABARAAVVVRBVBAVVVVRVAVAVVAVVVRVAAVVVVRVRVBVRAVVVVVVARRRVVRAVAAAVVVVVVVRVRAVVVRAVAVVBVRAARVVVVAVVVVVVVVVVVVAVAVAVRRVVVVVRVVRRVVVVVVRVVRVVAAAVAAVARRARRVVVVVVRVRBVVVRVVVVAAVBRVVAVVVRVVRVVRRRVARVBVVVAVARVBVRRVAVRVAVVVVVRRVVVAVARAAARRVVARRVRVBVRVAVAVVABAVVVVVRVVVVVVAVVBVVVRRRVAAARRVVVVAVVVAVAVVVBVVVVVVRVVRBRRVAAVVVRRVRVVARAVAVVVBAVARVVVVAAVVVVAVBVARRVVRVVVAAVVRAARVVVVVVRVVVVVVVAVVVVABABRVAAVRAVBVVVVVVBAVAVRVVVVABVBVVVVVBRABRVVVAAAVVRVVVVAAVRVVAVAVVRVVVVRVVAARRAVBVVAVVAVVVRVRVVRAVVVAVBVARVRVVVVVVBRVVVARAVVRVARVRVVVVRVAVVVBVRVVVRVVVAARRRRVVVAARRAVVVRVAAVVARVVVARRVRVVVVRVVRVABVVVVABVVVVVARVBVVRARVVVVVVVRVRVVVVBRAAVRAVVBVVVVAVVVRVARVVVVVVBBRVRVARARAARRARAVRVAVVVRVVVAARAVAVVVVVVAVVVVVVVVAAVVVVVAVAAVAVVRAVAVVVVVVAARVAVVVVBAVVVVVRVVVVRVVRBVAVAVARRVVVVBVAVVVVAARRAARVVRBVAVBVVRRAVAVVVVVVVRBAVVVRAVVVVAVVVVVVVAVVVVVVVAVAVAAVARBBVVVRVAVVAVRAAVVRVVAVVVVVVVAAVVAVVVVVVVRRVVVVVRAVAAVAVVVBVRAARVAVRVVVARVRVAARAVAARVVVRRRVVVVVVVBVRVAVAVVRVVVVAVVVAVVAVRVAAVVVVVARAVAVVVAAVRVVVVVVBAVBVVRVVVARVVVVVVVVVVRBVVAVRAAVAVVAARVVVBAABVVAAVVVAAVVVAVBAAAVVVVRVVVVAVVAVVVVRRRVVRAVAVARVVVAAAVVAVRVAAAARARVAVVVVRVVVVAVVAVVRVVVVVVVAVAVAAVVAVVRVVVAVVRBVVVVARRAVAVVVVAVRVVAVVBRRRVRVVVVVAVVAAVVVVVVVBAVRVVVAVRVBVAVAVAVVVAVVVVRVRVVAAVVRVRAAVAVVBAAVVVVVVARVRVVVVVVRRVAVVVVVVVVAVRRRVVVVVAVVVVVVVRAVVABVVVARRAVVVBAVAVAVVRVVBVVAARARRAARAVVVAVAVRVRVVVVVVRVVVAVVVAVVVVRVAVAAVVVVVVVVVVVVVVARVRVBAAVRVVVRVVVAVVRARVARRARAARVVAVVVVVVVVRVAAAAVVVVVVVRVAVVVABVVAVVRBVRVVVVAVBVVVAVRVRVBVVVVVVVVVVVRVBVAVVVVBVBAVVAAVRVVVVRVVVBVABAVVVVVAVVVVVVRVVRARRVVVRRVVRVRVVVVAVVAVVABVRVRVBVVVBVVAVAVVVRRAAVRVAVVRRVVVAVVVVVARAVAVVAVBRVVAVVARBRVARRBVRVAVVVVRVVVVRVVAVRVAVVVVRRVRAVRVRRVVVRARVAVAVAAVVRRAVVVVARVVVVVVVVVVVAVRVVVRVAVAVBVRVAVAVVVVVARVRAARAVVVAAVVAVVVVVVVVVBVVVVVVVVBVRRVVRRVVVARVVRBBRVAVAVVARVVAVVAVBVAAVVRVVBAVAAAVVVBAVVVVVRARVBVVVVARVVRRVVRVAARVVVRVVVAVAVVRVVRVRRRVVVRVVVVVVVVVVVVVVVVRVRVVVVRVVAVVAVRVVBVVARVVVVRVBRVVAVVRVVVRVAVRAVAVARVRAVVBRAVRVVVVVVARVRVVVVVAAVVAVVAVVVRAVVVVAVVVRVVVRVVVVVVVVVVAVAVVBVAVVRVRAARRRVBVVVVVVVVVVAVVBRVAVVVBAAVVVVVVVRVAVVAAVBVVAVBRVRVAAVVVAAAVVVRRVAVVVVVVRAVAVVVVVAARVAVVVRVVRABVABRVVVVRVAVVVVVVAVVVVAVVVVVAVRVBAVVVVRBVARVVVVVRBVVVRVRVVVRVVRVVVVVVAVVVVARRVVVVRVVABVBAVBVAVBARVVAVVVVAVVVVVVAVVVVRVVVRBVVRRVVARVVVAAAVVVARRVVAVVVBVVVRVVVAVAAAVRVRBBVRVVVVVAVVRAVVVVAVVARVRVVVAVVVVVVVVVVVRVVVVVAVVVVVRRVBRVVVVAVAAVRVVVVVARVVRVBRVVBBBAVVVVVVVRVVVVRVRVVRVVARAVRRVBVVVVBVVAVAAVAVVVVRAVVVAVRVRAVVVVVABVRAVVBAVVVRAVVVAAAAAVVVVARRVRAVRARVRRVVVVAAVVVAVBVVRVVAAVVAVVAVVVVVAVVVRVVVVRVAVRVARAAVVVRRVAVBVVRBVAVAVVVVVARVARVAVVVVAARVRRRBRVVVVBAVVVVVRVVBBVVVVARRAVAVRVRVVBVARVAVVVBVVVVAAABBAAAVVAVVVVVVVVVVVBRVRVVVVVVVVVBVVRVAVAAVAVVVVVVAVVAAVAVVVVVVVRAAVVVBRVVVVRVVVRAAAAAVAVABVVAVVRBVVVAAARABAAARVRVVVRRRRVVARRARVRVRBVAVVVRVAAVAAAVVAVRVVAVVVVVVVVVVRAAVAAVBBVAAVVVRVVVVVAVVVRVVVAVVVAVVVVVRBVVVVRAVVVAVAVVVVVAVRVAARRAVVAVVVVRAVVRVVVVVAVVVVAVRVAAVVVBVVVRVVBBVARVVVAVAVVABVRRAVRAVAVBVRRAVBVVAAVAVVVVRVVARVAAABRABRAAVVVAVVARVAVVAAVVVVVABAVVAVAAVRAAVAVRBVVAVVAAVVVVVAAAARARAAVVVRVRVRAVVVVVVVRRBVVAVRVVABVVVRVVVVVVVRAVVRVVVVRRVVVRVVAVAVAAAAVVVVVAVRVAAVVVVVVVAVARVVBAVRVRRVAVAAVVAVVAVVARVVVVAVVRAVVAVVVVVAVVVAAARVVRVVRVVRVVVVVAVVABRVAVRVAVVAVVVVVVVVVVRAVABAVVVVVBBVVVAVVARVAVVVAVVVVRVVVRAARVARAABVVRVRVVRVVRVVVVRVVVARAAVVVVVBAVRRVVRRAAAAVRVVVAVVAAAVARRVAVVVRVVRAVVVAVVVVVVVVVVAVVRBARVVVVVVVAAAVVAVVVVAVARVAVVVVBRVVVAVAVVAAVVVVVVRVVVVVAVRAVAVVVVVVAVAVVVRVVAAVAVVVARBVVVVVVVRVVVVVVVVAVVVVRVVAVVABRAVVVVRVRVVVVVAAVABVRVVRVRAVVVVVAVVVVARVVVVVVVAVVVVAVVRBVVVVVVVVBVVVVVAARARVVVRVVAVVAAVVVAVVVVAVAVAVVAVAVVVVVRVAVRVVVVRVVRARVAVVRVVVVVRRVRRBVVVAVVVVVVVVVVVAVVVVARRVVVVAVVVVVVAVVARVVBVAVVRRVVRVRVVVRABRRRAAVVVVARVVVVVVVVVAAAVVVAAVVVARARAAVVVVAVRAVVVVVAVRAVVVVVAVVVVVRAAARVRRVVVRVRVBRAVAAVRAAAVVVRAVRVBAVAVVVVVAVBAVRVVRVAARVVVAVAVVVRVAVVVVARVVVVAVVARVBAAAVBAVVAVVAVRRVVVVBRRVVVVVVAAVVVVAVAAVRBVVARVAVAVRVVAVRVVBVVRVAVVVVVRVVRVVVVRRAVRVVRVVVVVVARVVAVVVAAVVVRRVAVRVVRVRVVVVVVVARVBAVVAVRVVAARRVVVRVVRVVVVVAVVVARAVARAVVVVVVVRRVVVVVVAAVBAVAVVVVVRRARVVRVVVVVAARRVVVRARRVVAVVRVAVVAVVVABVBBVVVVVVVVVRVVVARVVVAVRAVARVAVRVVVVVVVVVVRVVVVVAVBAVAVVAVVRBAVVRVAVVVARBVRRAVVVVVAVVVVAVAVBVVRVVVVRAVVAAVARBVAVVVVVRBVRAVARVVVABVRAARRVAVVVRVAVVVVRVVVVVRVVVVVVAAAVVVVVABRAVVVAABRRRVVVARRAVVVRVAVVAVVVVVRAVVVRVRVVAAAVVVVVVVVVVRRVRVVVVAVVAAVRRBAVVVVRVAVAVVVARVRVRVVRVVVAVAAVVARVARVVVVRVVRAVVVBVVVARVVRVVVRRVVVVRVVVAVRVVVVVVAVVVVVAARVVAVVAVVVVVVRVVBBVBVVVVRVAVBVVVVRRVVVVVVVVAAAVAAVRVVBRVAAVVVAVBVABRRVRVVAAVVAAAVVVVVVAVBVVVVVRVAVARVAAVRVVVVAVVBBRAARRVBAVAAVVVVBVVRVVVVVVVAAVVVVVAVRRRVVVAAVVRVVAVVVBVVVVVRVBVVVVVVBAARVAAVAVAVVVVAARVVVVVVVVVVVRVARVAABVVBVAVVVVAVBBVVVVVBVVVVVARAVVVVAVAVAVVVVRAVRRVVAAVRBVVAVRVAVAVVVVVVRVVABVAARRVVVVVVVABVVVRVRVVVRRRRVVRVRVVVVVAAVVVVVVVVVVARVVVVVVVVVVAVVVVVVVBVVRVVVBVAAVBVVVRVARVAVRVVRBRBVVAVAVAAVVVRVVVAAVVBVBRVRVVAVABARARRVVVRAVVBAVVAVVVAVAVVAVVVVVVVVARBVVAVBVAVRRVAVAVVAVVBVBRAABVVAAVVVVAVRVAVVVRAVVVBVVVVVAVAVRVVRAVVVVRVVARRVVARVVVRVRRAAVRRVRVVAVVVRVVVRVARRRVRVVVRVVVRVVVAVAVVVVVAVVVVVARVVRAVRVVAAVVBRVRVARAVVVAVVRVVRAAVVVVVVVAVVVVVBRVVVVRVVRVVAVVVAVVRVVVRRAVVVVVVVVVVVAAVVVVVVAVVVVRAVAVRRVARVVRRVVAVAVVARVARVRVVBRVVRVVRAAVRAVVBAVRVBAVRAVVVVVAVVVBVVAVVVAVVVVVVAVVBRVVVRVVVRVAVVVAVAVVAVBAAAVVVVRARVRVVVRBBVVVVVVVVRVVAVAVAVRAVVVRRVARVVVVVVAVRVBAVVVVABVVVAVVVBVVVAVAAVRRVVVVVRAVARVAVBVRAAAVVVVVARBRVAVVVVAVRVRVVVVBVVVRAVRABVVVBRVRAAAVVVVVRVRBVVAVAVVVBVARVRVVVRVVVAVRVRRVAVRVRVVAVVRVVVVRAAVVAVVVVRVVAVARVVVVBVVARAVVVVVVARVVVVVAAVRVVVAVVRVAVRVRVAVVAVVVAVVVVRVARVVAVVVVBVRVRAVBVVVAVVRVVVVVVVAVVRABRVVAVAVVBVVARAVVAVAVRVVVVAAVVVVARVRVVVVVVVVVAVVVVVVRRVVVRAVBVVVVRVVVVVVAVVBVRVRVAVAVRAVRVVRAVVVAAAAVVBVVVABVARVVBARVRRAVVVAVVBVAVRVRBVVVBVVVAVRAVBAVAAAAAVVVRVABVAVVVAARVVVRVAAVVRRVRVAVVVVVAVAVAVAVRRVVARVVAVBAVRAAARRVVVBVAAVVBABRVVVAVVAAVVVVVVVVVAVAARVAVVVAVVAVRVAVVVVRAAAAVRVBVVVVRRVVVVVVVVVRARVAVVAAVAVVVVVAVVAVVVVAVVVVVVVVRRVVVAVVVBVVVARVVVVVRVVAAVAVVVAAVARVVVVAVVVAVVVVRVAVARVVVVVAVAVRAVVVVVVRVVVVAVRAVVVVRVVRAVVVAARVVRVVVVVRVVVAVBAVVVVVVAVVVRRARVRVAVVVVVVVVARVVVRVVVAAVVARVVRAAVVAVVVVVRVVVAVVVRVRAAARVAVAVVVVVRBRVVVBAVRVAAVVAVVVVVRAVVVRAAAVAVVAVRVVVVVVRAAVRVVVVABVARVAVVVVVBVAVAVVVRVVVAVVVRAVVBVBVAVRVVAAVARVVVAVVVAVVAAARAVVAVVVAVVVVVVVVVVVVRAVVVRVVVVVVBAAAVAVVAVVRVVVVVRABRAVVRVRAVABAARRRRVRVVVRVRVVVVAAVVRVAVVBAVVAAVAVRVVRVVVRVVVAVABBVVVAAVARAVVRVVVVAVVVAVVVRVVAVBAVRVVVAVVVAVVRVAAVVAAAVRVVVVBRVABRAVVVVRVAABAVVVVVVAAVVBVVVVVVAVAVRAVBRRVVABVVVVVVAVRVRVAVVVVVVVVBVRVVAAAVAAVBBVRVRAVRVVVVVVVRVAVVAVAAAAVVBVVVBVRVVVVVRVVVVVAVVVVAVVVAARRVAAAAVVVBVAVVVVVVVBRVVRRVRVVVVVVAVVVRVVVVBVVVVVVVAVVVVVARAVVARVAVRVVRRARVARVAARVAVVARVVRAVRVVVVVVAVVVVRAVAVVAAVVVVVRAAAVVVVVVRVVAVRVBRVRVRVAAVRBRVVVVRVVRVVVVARAVAVVVRVVAAVAVBBVVAVRVVVVVVVVBVVAVVVRVVVRVVVVVVARAVRVVARAVVVVRARBVVVVVVVVVVAVRVRRRVRAVRAAVVVRVVVVBVRAAAVVAVRAAVAVRVBVBVVVAARRVVVBVRRVVVRVVAVVRVVRVVVRAVVRRVVVVRAAVAABVVVVAAVRVVRVVAVVVVVVAVVBVVBVVAVVVBVVRVVVVVVBRVAVVVVAVVRRVBVVRAVVVRRBAVVRVAVVRVVVVVRVRVAVVVVBARVAVABVVARVVAVARBVVRRVRVVVVRVVRRVVVVVVRVVVAVVVVVAVVAVVABARBVVVVVVVVRRARVVRVVVVVVVVVRVVVVRAVRVAVVVVVVVBVRVVRBVAVVRAVVRVVVVAVRVVVVVVVVBVAVVVARVVBVRVVVVVVVVVBVAAVVRAVVVAAVRVVVVVAAAARVRVVAVVBVVVRVVAVAVVVVVVVVVVAAVVVVVVVVAVVVVVRVVRVRVAVA";
+
+const N={};NODES.forEach(([id,lat,lon,nombre])=>N[id]={id,lat,lon,nombre});
+const $=id=>document.getElementById(id);
+const fmt=x=>x.toLocaleString("es-MX",{maximumFractionDigits:2});
+const nom=id=>`${id} · ${N[id].nombre}`;
+
+// ---------- navegación ----------
+const slides=[...document.querySelectorAll(".slide")];
+let cur=0;
+slides.forEach((s,i)=>{const b=document.createElement("button");b.className="punto";b.title=s.dataset.t;b.onclick=()=>ir(i);$("puntos").appendChild(b);});
+function ir(i){
+  cur=Math.max(0,Math.min(slides.length-1,i));
+  slides.forEach((s,j)=>s.classList.toggle("active",j===cur));
+  [...$("puntos").children].forEach((p,j)=>p.classList.toggle("on",j===cur));
+  $("cnt").textContent=`${cur+1} / ${slides.length}`;
+  $("tit").textContent=slides[cur].dataset.t;
+  $("prog").style.width=`${(cur+1)/slides.length*100}%`;
+  history.replaceState(null,"","#"+(cur+1));
+  window.scrollTo(0,0);
+}
+$("ant").onclick=()=>ir(cur-1);
+$("sig").onclick=()=>ir(cur+1);
+$("fs").onclick=pantalla;
+function pantalla(){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();}
+document.addEventListener("keydown",e=>{
+  if(["INPUT","SELECT","TEXTAREA"].includes(e.target.tagName))return;
+  if(["ArrowRight","PageDown"," "].includes(e.key)){e.preventDefault();ir(cur+1);}
+  else if(["ArrowLeft","PageUp"].includes(e.key)){e.preventDefault();ir(cur-1);}
+  else if(e.key==="Home")ir(0);
+  else if(e.key==="End")ir(slides.length-1);
+  else if(e.key==="f"||e.key==="F")pantalla();
+});
+
+// ---------- mapa reutilizable ----------
+const SVGNS="http://www.w3.org/2000/svg";
+function el(tag,attrs,padre){const e=document.createElementNS(SVGNS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(padre)padre.appendChild(e);return e;}
+const LAT0=19.272,LAT1=19.303,LON0=-99.668,LON1=-99.637;
+const xy=id=>[(N[id].lon-LON0)/(LON1-LON0)*500+10,(LAT1-N[id].lat)/(LAT1-LAT0)*440+10];
+const COLOR={"":"#b9c7e2",on:"#3b7bf0",path:"#0a2a66",cut:"#e4572e",off:"#d5deee"};
+let nMapas=0;
+// aristas: [origen, destino, peso, doble]
+function mapa(svg,aristas,dirigido=true){
+  const id="m"+(nMapas++);
+  svg.innerHTML="";
+  svg.setAttribute("viewBox","0 0 520 460");
+  const defs=el("defs",{},svg);
+  for(const k in COLOR){const m=el("marker",{id:`${id}-${k||"base"}`,viewBox:"0 0 10 10",refX:8,refY:5,markerWidth:5,markerHeight:5,orient:"auto"},defs);el("path",{d:"M0,0 L10,5 L0,10 z",fill:COLOR[k]},m);}
+  const gE=el("g",{},svg),gN=el("g",{},svg);
+  const llaves=new Set(aristas.map(([u,v,,d])=>d?"":u+">"+v));
+  const lineas=aristas.map(([u,v,,doble])=>{
+    const [x1,y1]=xy(u),[x2,y2]=xy(v);
+    const L=Math.hypot(x2-x1,y2-y1),ux=(x2-x1)/L,uy=(y2-y1)/L;
+    const dir=dirigido&&!doble;
+    const off=dir&&llaves.has(v+">"+u)?4:0;
+    const l=el("line",{class:"e",x1:x1+ux*14-uy*off,y1:y1+uy*14+ux*off,x2:x2-ux*15-uy*off,y2:y2-uy*15+ux*off},gE);
+    if(dir)l.setAttribute("marker-end",`url(#${id}-base)`);
+    return {l,dir};
+  });
+  const nodos={};
+  NODES.forEach(([n])=>{
+    const [x,y]=xy(n);
+    const g=el("g",{class:"n"},gN);
+    el("circle",{cx:x,cy:y,r:12},g);
+    const t=el("text",{x,y},g);t.textContent=n;
+    el("title",{},g).textContent=nom(n);
+    nodos[n]=g;
+  });
+  return {
+    svg,nodos,
+    arista(i,estado="",ancho){const a=lineas[i];a.l.setAttribute("class","e "+estado);a.l.style.strokeWidth=ancho?ancho+"px":"";if(a.dir)a.l.setAttribute("marker-end",`url(#${id}-${estado||"base"})`);},
+    nodo(n,estado=""){nodos[n].setAttribute("class","n "+estado);},
+    limpiar(){lineas.forEach((_,i)=>this.arista(i));NODES.forEach(([n])=>this.nodo(n));}
+  };
+}
+function opciones(sel,ids,valor){sel.innerHTML=ids.map(n=>`<option value="${n}">${nom(n)}</option>`).join("");sel.value=valor;}
+function camino(prev,fin){const nodos=[fin],aristas=[];let x=fin;while(prev.has(x)){const [u,i]=prev.get(x);aristas.push(i);nodos.push(u);x=u;}return {nodos:nodos.reverse(),aristas:aristas.reverse()};}
+
+// ---------- 2: módulos ----------
+const MODS=[
+  {n:1,t:"Tráfico y búsqueda",a:"Trie + KMP",ok:1,txt:"Elegido. Autocompletar calles y buscar patrones en el registro de tráfico. Lo hace Core 2 (cadenas)."},
+  {n:2,t:"Ruteo de emergencias",a:"Dijkstra + DAG",ok:1,txt:"Elegido. Es el corazón de la ciudad: rutas para ambulancias. Usa el grafo de calles.csv. Lo hace Core 1 (grafos)."},
+  {n:3,t:"Infraestructura y evacuación",a:"Kruskal + Flujo máximo",ok:1,txt:"Elegido. Usa el mismo grafo que el módulo 2, así que una sola estructura sirve para los dos. Lo hace Core 1."},
+  {n:4,t:"Logística operativa",a:"Mochila + Agente viajero",ok:1,txt:"Elegido. Programación dinámica y poda, justo lo de Core 2."},
+  {n:5,t:"Sectorización",a:"Voronoi + ABB óptimo",ok:0,txt:"Descartado. Pedía datos extra (estaciones de INEGI y un catálogo de colonias con frecuencias) y un Voronoi bien hecho es mucho más pesado que los demás."}
+];
+$("mods").className="grid g5";
+$("mods").innerHTML=MODS.map(m=>`<div class="card click" data-n="${m.n}" style="${m.ok?"":"opacity:.5;border-style:dashed"}"><div class="stat" style="font-size:28px">${m.n}</div><b>${m.t}</b><p class="small muted" style="margin:4px 0 0">${m.a}</p><p class="small" style="margin:6px 0 0;color:${m.ok?"var(--b600)":"var(--muted)"};font-weight:600">${m.ok?"✓ elegido":"✗ descartado"}</p></div>`).join("");
+$("mods").querySelectorAll(".card").forEach(c=>c.onclick=()=>{
+  $("mods").querySelectorAll(".card").forEach(x=>x.classList.remove("sel"));c.classList.add("sel");
+  const m=MODS[c.dataset.n-1];$("modInfo").style.display="";$("modInfo").innerHTML=`<b>Módulo ${m.n}:</b> ${m.txt}`;
+});
+
+// ---------- 4: EPS ----------
+const ALGS=["Trie","KMP","Dijkstra","DAG","Kruskal","Flujo máximo","Mochila","Agente viajero"];
+const ENTRADAS={"nodos.csv":["Dijkstra","DAG","Kruskal","Flujo máximo","Agente viajero"],"calles.csv":["Dijkstra","DAG","Kruskal","Flujo máximo"],"traffic_logs.txt":["KMP"],"catalogo_calles.txt":["Trie"],"suministros.csv":["Mochila"]};
+$("epsIn").innerHTML=Object.keys(ENTRADAS).map(f=>`<div class="pieza click" data-f="${f}"><span class="code" style="background:none;border:0;padding:0">${f}</span></div>`).join("");
+$("epsAlg").innerHTML=ALGS.map(a=>`<span class="chip" data-a="${a}">${a}</span>`).join("");
+$("epsIn").querySelectorAll(".pieza").forEach(p=>p.onclick=()=>{
+  $("epsIn").querySelectorAll(".pieza").forEach(x=>x.classList.remove("sel"));p.classList.add("sel");
+  const usa=ENTRADAS[p.dataset.f];
+  $("epsAlg").querySelectorAll(".chip").forEach(c=>c.classList.toggle("on",usa.includes(c.dataset.a)));
+});
+
+// ---------- 5: datos ----------
+const mDatos=mapa($("mapaDatos"),CALLES);
+Object.entries(mDatos.nodos).forEach(([n,g])=>g.addEventListener("mouseenter",()=>{$("datosInfo").innerHTML=`<b>${nom(+n)}</b> · ${N[n].lat}, ${N[n].lon}`;}));
+
+// ---------- 6: Trie ----------
+function normalizar(s){return s.toLowerCase().normalize("NFD").replace(/ñ/g,"ñ").replace(/[̀-ͯ]/g,"").normalize("NFC").trim();}
+const trie={raiz:{h:{},palabra:null,f:0},nodos:1};
+function insertar(palabra,f=1){
+  let x=trie.raiz;
+  for(const c of normalizar(palabra)){if(!x.h[c]){x.h[c]={h:{},palabra:null,f:0};trie.nodos++;}x=x.h[c];}
+  if(x.palabra===null)x.palabra=palabra.trim();
+  x.f+=f;
+}
+STREETS.forEach(s=>insertar(s));
+function autocompletar(prefijo,k=5){
+  const pasos=[];let x=trie.raiz;
+  for(const c of normalizar(prefijo)){x=x&&x.h[c];pasos.push([c,!!x]);if(!x)break;}
+  if(!x)return {pasos,res:[]};
+  const res=[],pila=[x];
+  while(pila.length){const y=pila.pop();if(y.palabra!==null)res.push(y);pila.push(...Object.values(y.h));}
+  res.sort((a,b)=>b.f-a.f||(a.palabra<b.palabra?-1:1));
+  return {pasos,res:res.slice(0,k)};
+}
+function dibujaTrie(){
+  const {pasos,res}=autocompletar($("trieIn").value);
+  $("trieCajas").innerHTML=pasos.length?pasos.map(([c,ok],i)=>`<div class="caja ${ok?"ok":"no"}">${c===" "?"␣":c}<small>${i+1}</small></div>`).join(""):"";
+  $("trieRes").innerHTML=(res.length?res.map(r=>`<div class="sug" data-p="${r.palabra}"><span>${r.palabra}</span><span class="muted small">${r.f} búsqueda${r.f>1?"s":""}</span></div>`).join(""):`<p class="muted">Sin coincidencias.</p>`)
+    +`<p class="small" style="margin:6px 0"><b>${pasos.length}</b> paso${pasos.length===1?"":"s"}, uno por letra.</p>`;
+  $("trieRes").querySelectorAll(".sug").forEach(s=>s.onclick=()=>{insertar(s.dataset.p);dibujaTrie();});
+  $("trieNodos").textContent=`El trie tiene ${trie.nodos} nodos para ${STREETS.length} calles.`;
+}
+$("trieIn").oninput=dibujaTrie;
+$("trieAdd").onclick=()=>{const v=$("trieNueva").value.trim();if(!v)return;insertar(v);STREETS.push(v);$("trieNueva").value="";dibujaTrie();};
+$("trieNueva").addEventListener("keydown",e=>{if(e.key==="Enter")$("trieAdd").click();});
+dibujaTrie();
+
+// ---------- 7: KMP ----------
+function tablaFallos(p){const pi=new Array(p.length).fill(0);let k=0;for(let i=1;i<p.length;i++){while(k&&p[i]!==p[k])k=pi[k-1];if(p[i]===p[k])k++;pi[i]=k;}return pi;}
+function kmp(t,p){const pi=tablaFallos(p),r=[];let k=0;for(let i=0;i<t.length;i++){while(k&&t[i]!==p[k])k=pi[k-1];if(t[i]===p[k])k++;if(k===p.length){r.push(i-p.length+1);k=pi[k-1];}}return r;}
+function dibujaKmp(){
+  const p=$("kmpIn").value.toUpperCase().replace(/[^VRAB]/g,"");
+  $("kmpIn").value=p;
+  if(!p){$("kmpTabla").innerHTML="";$("kmpRes").textContent="";$("kmpBarra").innerHTML="";$("kmpTexto").textContent="";return;}
+  const pi=tablaFallos(p);
+  $("kmpTabla").innerHTML=[...p].map((c,i)=>`<div class="caja">${c}<small>${pi[i]}</small></div>`).join("");
+  const t0=performance.now(),r=kmp(LOG,p),ms=performance.now()-t0;
+  $("kmpRes").innerHTML=`<b>${fmt(r.length)}</b> coincidencia${r.length===1?"":"s"} en ${fmt(LOG.length)} caracteres (${ms.toFixed(2)} ms en tu navegador).`+(r.length?`<br><span class="small muted">Índices: ${r.slice(0,8).map(fmt).join(", ")}${r.length>8?"…":""}</span>`:"");
+  $("kmpBarra").innerHTML=r.map(i=>`<line x1="${i/LOG.length*1000}" x2="${i/LOG.length*1000}" y1="4" y2="36" stroke="#1e5fd9" stroke-width="3"/>`).join("");
+  if(r.length){const i=r[0],a=Math.max(0,i-24),b=Math.min(LOG.length,i+p.length+24);
+    $("kmpTexto").innerHTML=`…${LOG.slice(a,i)}<mark>${LOG.slice(i,i+p.length)}</mark>${LOG.slice(i+p.length,b)}…`;}
+  else $("kmpTexto").textContent=LOG.slice(0,60)+"…";
+}
+$("kmpIn").oninput=dibujaKmp;
+dibujaKmp();
+
+// ---------- 8: Dijkstra ----------
+function dijkstra(s,t){
+  const g={};NODES.forEach(([n])=>g[n]=[]);
+  CALLES.forEach(([u,v,w,d],i)=>{g[u].push([v,w,i]);if(d)g[v].push([u,w,i]);});
+  const dist=new Map([[s,0]]),prev=new Map(),orden=[],hecho=new Set(),heap=[[0,s]];
+  while(heap.length){
+    heap.sort((a,b)=>a[0]-b[0]);
+    const [d,u]=heap.shift();
+    if(hecho.has(u))continue;
+    hecho.add(u);orden.push(u);
+    if(u===t)break;
+    for(const [v,w,i] of g[u]){const nd=d+w;if(nd<(dist.has(v)?dist.get(v):Infinity)){dist.set(v,nd);prev.set(v,[u,i]);heap.push([nd,v]);}}
+  }
+  return {orden,costo:dist.get(t),...(dist.has(t)?camino(prev,t):{nodos:null,aristas:[]})};
+}
+const mDij=mapa($("mapaDij"),CALLES);
+const ids=NODES.map(n=>n[0]);
+opciones($("dijO"),ids,1);opciones($("dijD"),ids,10);
+let anim=0;
+$("dijGo").onclick=()=>{
+  const s=+$("dijO").value,t=+$("dijD").value,r=dijkstra(s,t),yo=++anim;
+  mDij.limpiar();$("dijRes").textContent="Buscando…";
+  r.orden.forEach((n,k)=>setTimeout(()=>{if(yo===anim)mDij.nodo(n,"visit");},k*220));
+  setTimeout(()=>{
+    if(yo!==anim)return;
+    if(!r.nodos){$("dijRes").innerHTML=`No hay forma de llegar de ${s} a ${t} (calles de un solo sentido).`;return;}
+    r.aristas.forEach(i=>mDij.arista(i,"path"));r.nodos.forEach(n=>mDij.nodo(n,"path"));
+    $("dijRes").innerHTML=`Ruta: <b>${r.nodos.join(" → ")}</b><br>Distancia total: <b>${fmt(r.costo)} m</b><br><span class="small muted">Visitó ${r.orden.length} de ${NODES.length} nodos antes de llegar.</span>`;
+  },r.orden.length*220+100);
+};
+$("dijGo").click();
+
+// ---------- 9: DAG ----------
+function grafoDag(){const g=new Map();DAG.forEach(([u,v,w],i)=>{if(!g.has(u))g.set(u,[]);g.get(u).push([v,w,i]);if(!g.has(v))g.set(v,[]);});return g;}
+function topologico(g){
+  const ent=new Map([...g.keys()].map(k=>[k,0]));
+  for(const l of g.values())for(const [v] of l)ent.set(v,ent.get(v)+1);
+  const cola=[...g.keys()].filter(k=>ent.get(k)===0),orden=[];
+  while(cola.length){const u=cola.shift();orden.push(u);for(const [v] of g.get(u)){ent.set(v,ent.get(v)-1);if(ent.get(v)===0)cola.push(v);}}
+  return orden;
+}
+const gDag=grafoDag(),ordenDag=topologico(gDag);
+function rutaDag(s,t){
+  const dist=new Map([[s,0]]),prev=new Map();
+  for(const u of ordenDag){if(!dist.has(u))continue;for(const [v,w,i] of gDag.get(u)){const nd=dist.get(u)+w;if(nd<(dist.has(v)?dist.get(v):Infinity)){dist.set(v,nd);prev.set(v,[u,i]);}}}
+  return dist.has(t)?{costo:dist.get(t),...camino(prev,t)}:null;
+}
+function criticoDag(){
+  const dist=new Map(ordenDag.map(n=>[n,0])),prev=new Map();
+  for(const u of ordenDag)for(const [v,w,i] of gDag.get(u)){const nd=dist.get(u)+w;if(nd>dist.get(v)){dist.set(v,nd);prev.set(v,[u,i]);}}
+  let fin=null,mejor=-1;for(const [n,d] of dist)if(d>mejor){mejor=d;fin=n;}
+  return {costo:mejor,...camino(prev,fin)};
+}
+const mDag=mapa($("mapaDag"),DAG.map(([u,v,w])=>[u,v,w,0]));
+function pintaDag(r,titulo){
+  mDag.limpiar();
+  $("dagOrden").innerHTML=ordenDag.map(n=>`<span class="chip ${r&&r.nodos.includes(n)?"on":""}">${n}</span>`).join("");
+  if(!r){$("dagRes").innerHTML="No hay camino: en un DAG solo se avanza en el sentido de las flechas.";return;}
+  r.aristas.forEach(i=>mDag.arista(i,"path"));r.nodos.forEach(n=>mDag.nodo(n,"path"));
+  $("dagRes").innerHTML=`${titulo}: <b>${r.nodos.join(" → ")}</b><br>Costo: <b>${fmt(r.costo)}</b>`;
+}
+opciones($("dagO"),ids,1);opciones($("dagD"),ids,9);
+$("dagCrit").onclick=()=>pintaDag(criticoDag(),"Camino crítico (el más largo)");
+$("dagGo").onclick=()=>pintaDag(rutaDag(+$("dagO").value,+$("dagD").value),"Ruta mínima");
+$("dagCrit").click();
+
+// ---------- 10: Kruskal ----------
+const mKr=mapa($("mapaKr"),CALLES,false);
+const ordenKr=CALLES.map(([u,v,w],i)=>({u,v,w,i})).sort((a,b)=>a.w-b.w);
+let kr;
+function krReset(){kr={k:0,padre:new Map(),estado:[],costo:0,tomadas:0};mKr.limpiar();krPinta();}
+function raiz(x){if(!kr.padre.has(x))kr.padre.set(x,x);if(kr.padre.get(x)!==x)kr.padre.set(x,raiz(kr.padre.get(x)));return kr.padre.get(x);}
+function krPaso(){
+  if(kr.k>=ordenKr.length)return;
+  const a=ordenKr[kr.k],ra=raiz(a.u),rb=raiz(a.v);
+  if(ra!==rb){kr.padre.set(rb,ra);kr.estado[kr.k]="ok";kr.costo+=a.w;kr.tomadas++;mKr.arista(a.i,"path");}
+  else{kr.estado[kr.k]="no";mKr.arista(a.i,"off");}
+  kr.k++;krPinta();
+}
+function krPinta(){
+  $("krLista").innerHTML=ordenKr.map((a,j)=>`<div class="${kr.estado[j]||""} ${j===kr.k-1?"cur":""}"><span>${a.u} – ${a.v}</span><span>${fmt(a.w)} m ${kr.estado[j]==="ok"?"✓":kr.estado[j]==="no"?"✗ ciclo":""}</span></div>`).join("");
+  const c=$("krLista").querySelector(".cur");if(c)c.scrollIntoView({block:"nearest"});
+  const fin=kr.k>=ordenKr.length;
+  $("krRes").innerHTML=`Calles tomadas: <b>${kr.tomadas}</b> de ${NODES.length-1} necesarias<br>Presupuesto: <b>${fmt(kr.costo)} m</b> de fibra${fin?"<br><span class='small muted'>Listo: todo conectado con el menor costo.</span>":""}`;
+}
+$("krSig").onclick=krPaso;
+$("krTodo").onclick=()=>{while(kr.k<ordenKr.length)krPaso();};
+$("krReset").onclick=krReset;
+krReset();
+
+// ---------- 11: Flujo máximo ----------
+function flujoMaximo(s,t){
+  const arcos=[];CALLES.forEach(([u,v,,d],i)=>{arcos.push([u,v,CAPS[i],i]);if(d)arcos.push([v,u,CAPS[i],i]);});
+  const R=new Map(),fila=u=>{if(!R.has(u))R.set(u,new Map());return R.get(u);};
+  for(const [u,v,c] of arcos){fila(u).set(v,(fila(u).get(v)||0)+c);if(!fila(v).has(u))fila(v).set(u,0);}
+  const original=new Map([...R].map(([u,m])=>[u,new Map(m)]));
+  const bfs=()=>{const p=new Map([[s,null]]),q=[s];while(q.length){const u=q.shift();for(const [v,c] of fila(u))if(c>0&&!p.has(v)){p.set(v,u);q.push(v);}}return p;};
+  let flujo=0,caminos=0;
+  for(;;){
+    const p=bfs();if(!p.has(t))break;
+    let cuello=Infinity;for(let v=t;p.get(v)!==null;v=p.get(v))cuello=Math.min(cuello,fila(p.get(v)).get(v));
+    for(let v=t;p.get(v)!==null;v=p.get(v)){const u=p.get(v);fila(u).set(v,fila(u).get(v)-cuello);fila(v).set(u,fila(v).get(u)+cuello);}
+    flujo+=cuello;caminos++;
+  }
+  const alc=bfs();
+  const cortes=arcos.filter(([u,v])=>alc.has(u)&&!alc.has(v));
+  const uso=CALLES.map(([u,v,,d])=>{const f=original.get(u).get(v)-fila(u).get(v);return d?Math.abs(f):Math.max(0,f);});
+  return {flujo,caminos,cortes,uso};
+}
+const mFl=mapa($("mapaFl"),CALLES);
+opciones($("flO"),ids,1);opciones($("flD"),ids,10);
+$("flGo").onclick=()=>{
+  const s=+$("flO").value,t=+$("flD").value;
+  mFl.limpiar();
+  if(s===t){$("flRes").textContent="La fuente y el sumidero deben ser distintos.";return;}
+  const r=flujoMaximo(s,t),max=Math.max(...r.uso,1);
+  r.uso.forEach((f,i)=>{if(f>0)mFl.arista(i,"on",2+7*f/max);});
+  r.cortes.forEach(([,,,i])=>mFl.arista(i,"cut"));
+  mFl.nodo(s,"start");mFl.nodo(t,"start");
+  $("flRes").innerHTML=`Flujo máximo: <b>${fmt(r.flujo)} autos/hora</b> (${r.caminos} caminos aumentantes)<br>Cuellos de botella: ${r.cortes.length?r.cortes.map(([u,v,c])=>`<b>${u}→${v}</b> (${fmt(c)})`).join(", "):"ninguno"}`;
+};
+$("flGo").click();
+
+// ---------- 12: Mochila ----------
+function mochila(W){
+  const dp=new Array(W+1).fill(0),tomo=ITEMS.map(()=>new Uint8Array(W+1));
+  ITEMS.forEach(([,p,v],i)=>{for(let w=W;w>=p;w--){const c=dp[w-p]+v;if(c>dp[w]){dp[w]=c;tomo[i][w]=1;}}});
+  const sel=new Set();let w=W;
+  for(let i=ITEMS.length-1;i>=0;i--)if(tomo[i][w]){sel.add(i);w-=ITEMS[i][1];}
+  return {valor:dp[W],sel,peso:[...sel].reduce((a,i)=>a+ITEMS[i][1],0)};
+}
+function dibujaMochila(){
+  const W=+$("moCap").value,r=mochila(W);
+  $("moCapV").textContent=W+" kg";
+  $("moRes").innerHTML=`Valor máximo: <b>${r.valor}</b> · Peso usado: <b>${r.peso} / ${W} kg</b><br><span class="small muted">Tabla de ${ITEMS.length} × ${W+1} = ${fmt(ITEMS.length*(W+1))} celdas.</span>`;
+  $("moBar").style.width=W?`${r.peso/W*100}%`:"0";
+  $("moTabla").innerHTML=ITEMS.map(([n,p,v],i)=>`<tr style="${r.sel.has(i)?"background:var(--b100);font-weight:600":"color:var(--muted)"}"><td>${r.sel.has(i)?"✓":""}</td><td>${n}</td><td>${p} kg</td><td>${v}</td></tr>`).join("");
+}
+$("moCap").oninput=dibujaMochila;
+dibujaMochila();
+
+// ---------- 13: TSP ----------
+function haversine(a,b){
+  const r=Math.PI/180,la1=a.lat*r,la2=b.lat*r,dla=la2-la1,dlo=(b.lon-a.lon)*r;
+  const h=Math.sin(dla/2)**2+Math.cos(la1)*Math.cos(la2)*Math.sin(dlo/2)**2;
+  return 6371*2*Math.asin(Math.sqrt(h));
+}
+function tsp(lista){
+  const n=lista.length,D=lista.map(a=>lista.map(b=>haversine(N[a],N[b])));
+  const minSalida=D.map((f,i)=>Math.min(...f.filter((_,j)=>j!==i)));
+  const vecinos=D.map((f,i)=>[...f.keys()].filter(j=>j!==i).sort((a,b)=>f[a]-f[b]));
+  const fact=[1];for(let i=1;i<=n;i++)fact[i]=fact[i-1]*i;
+  // ruta inicial con el vecino más cercano
+  const vis=new Set([0]),inicial=[0];let act=0,c=0;
+  while(vis.size<n){const s=vecinos[act].find(j=>!vis.has(j));c+=D[act][s];vis.add(s);inicial.push(s);act=s;}
+  c+=D[act][0];
+  let mejor={costo:c,ruta:inicial};
+  const st={nodos:0,podadas:0,descartadas:0},ruta=[0];
+  function rec(a,visitados,costo,faltan,cota){
+    st.nodos++;
+    if(faltan===0){const total=costo+D[a][0];if(total<mejor.costo)mejor={costo:total,ruta:[...ruta]};return;}
+    for(const j of vecinos[a]){
+      if(visitados>>j&1)continue;
+      const nuevo=costo+D[a][j];
+      if(nuevo+cota>=mejor.costo){st.podadas++;st.descartadas+=fact[faltan-1];continue;}
+      ruta.push(j);rec(j,visitados|(1<<j),nuevo,faltan-1,cota-minSalida[j]);ruta.pop();
+    }
+  }
+  rec(0,1,0,n-1,minSalida.reduce((a,x,i)=>i?a+x:a,0));
+  return {ruta:[...mejor.ruta,0].map(i=>lista[i]),costo:mejor.costo,...st,total:fact[n-1]};
+}
+const svgTsp=$("mapaTsp");
+function dibujaTsp(r){
+  const lista=TSP_IDS.slice(0,+$("tspN").value);
+  svgTsp.innerHTML="";svgTsp.setAttribute("viewBox","0 0 520 460");
+  if(r){for(let k=0;k+1<r.ruta.length;k++){const [x1,y1]=xy(r.ruta[k]),[x2,y2]=xy(r.ruta[k+1]);el("line",{x1,y1,x2,y2,stroke:"#1e5fd9","stroke-width":4,"stroke-linecap":"round"},svgTsp);}}
+  NODES.forEach(([n])=>{
+    const [x,y]=xy(n),dentro=lista.includes(n);
+    const g=el("g",{class:"n "+(dentro?(n===1?"start":""):"dim")},svgTsp);
+    el("circle",{cx:x,cy:y,r:12},g);const t=el("text",{x,y},g);t.textContent=n;el("title",{},g).textContent=nom(n);
+  });
+}
+$("tspN").oninput=()=>{$("tspNV").textContent=$("tspN").value;dibujaTsp(null);$("tspRes").textContent="";};
+$("tspGo").onclick=()=>{
+  const lista=TSP_IDS.slice(0,+$("tspN").value),t0=performance.now(),r=tsp(lista),ms=performance.now()-t0;
+  dibujaTsp(r);
+  const pct=100*r.descartadas/r.total;
+  $("tspRes").innerHTML=`Ruta: <b>${r.ruta.join(" → ")}</b><br>Distancia: <b>${r.costo.toFixed(2)} km</b><br>Rutas posibles: <b>${fmt(r.total)}</b> · Ramas podadas: <b>${fmt(r.podadas)}</b><br>Se evitó revisar el <b>${pct>=99.99?pct.toFixed(4):pct.toFixed(1)}%</b> de las rutas (${ms.toFixed(1)} ms).`;
+};
+$("tspGo").click();
+
+// ---------- 14: complejidad ----------
+const CX=[
+  ["Trie","O(L)","O(total de letras)","consulta con 200,000 calles",0.02,"Solo se baja una letra por paso y cada nodo ya trae guardado su top. No importa cuántas calles haya."],
+  ["KMP","O(n + m)","O(m)","registro de 1,000,000 de caracteres",79,"El texto se recorre una sola vez y nunca se regresa: la tabla de fallos dice cuánto saltar. La tabla solo mide lo que el patrón."],
+  ["Dijkstra","O((V + E) log V)","O(V + E)","Toluca: 46,801 nodos y 52,691 calles",66,"Cada calle puede meter un elemento al heap y cada push o pop cuesta log. Se guarda el grafo (V + E) y las distancias."],
+  ["DAG","O(V + E)","O(V + E)","100,000 nodos y 150,000 aristas",505,"El orden topológico ve cada nodo y arista una vez, y la relajación otra vez. No necesita heap."],
+  ["Kruskal","O(E log E)","O(V + E)","Toluca: 52,691 calles",95,"Lo caro es ordenar las calles. Union-Find con compresión de caminos y unión por rango es casi O(1) por calle. En Toluca sale un bosque (27 partes sin conexión) porque el recuadro del mapa corta calles en las orillas."],
+  ["Flujo máximo","O(V · E²)","O(V + E)","Toluca completa (evacuación)",3790,"Cada BFS cuesta O(E) y Edmonds-Karp garantiza a lo más O(V·E) caminos aumentantes. En la práctica tarda mucho menos que ese peor caso. Salen 1,828 autos/hora y el corte mínimo son 7 calles: esos son los cuellos de botella."],
+  ["Mochila","O(N · W)","O(N · W)","1,000 suministros, capacidad 5,000",684,"Una celda por suministro y por peso. Se guarda una tabla de decisiones (1 byte por celda) para saber qué se subió."],
+  ["Agente viajero","O(N!) peor caso","O(N²)","15 puntos reales de Toluca",4004,"Sin poda serían 87 mil millones de rutas; solo se exploraron 1.26 millones de nodos. Se guarda la matriz de distancias (N²)."]
+];
+const MAXMS=Math.max(...CX.map(c=>c[4]));
+$("cxTabla").innerHTML=CX.map(([a,t,e,p,ms],i)=>`<tr class="click" data-i="${i}"><td><b>${a}</b></td><td>${t}</td><td>${e}</td><td class="small">${p}</td><td>${ms<1?ms+" ms":ms>=1000?(ms/1000).toFixed(1)+" s":ms+" ms"}</td><td><div class="barra" style="width:${Math.max(2,ms/MAXMS*100)}%"></div></td></tr>`).join("");
+$("cxTabla").querySelectorAll("tr").forEach(tr=>tr.onclick=()=>{
+  $("cxTabla").querySelectorAll("tr").forEach(x=>x.classList.remove("sel"));tr.classList.add("sel");
+  const c=CX[tr.dataset.i];$("cxCaja").style.display="";$("cxTit").textContent=`${c[0]}: ${c[1]} tiempo, ${c[2]} espacio`;$("cxTxt").textContent=c[5];
+});
+
+// ---------- 15: git ----------
+const PASOS=[
+  ["Rama","Cada algoritmo se hace en su rama: feature/dijkstra, feature/trie… Nunca se trabaja directo en main."],
+  ["Pull Request","Al terminar se abre un PR hacia main con lo que se hizo y su complejidad."],
+  ["Pruebas automáticas","GitHub Actions corre las 103 pruebas con pytest en cada PR. Si algo falla, se ve antes de fusionar."],
+  ["Revisión","El Integration Architect revisa el PR. Es el único que puede aprobarlo y fusionarlo."],
+  ["main","El código entra a main y se integra en el menú de main.py."]
+];
+$("gitPasos").innerHTML=PASOS.map(([t],i)=>`<div class="card paso click" data-i="${i}"><div class="num">${i+1}</div><b>${t}</b></div>`).join("");
+$("gitPasos").querySelectorAll(".paso").forEach(p=>p.onclick=()=>{
+  $("gitPasos").querySelectorAll(".paso").forEach(x=>x.classList.remove("sel"));p.classList.add("sel");
+  $("gitInfo").style.display="";$("gitInfo").innerHTML=`<b>${PASOS[p.dataset.i][0]}:</b> ${PASOS[p.dataset.i][1]}`;
+});
+
+ir(Math.max(0,(parseInt(location.hash.slice(1))||1)-1));
+</script>
+</body>
+</html>
