@@ -82,13 +82,38 @@ V = nodos, E = aristas.
 
 Una consulta del trie con k > 10 recorre todo el subárbol del prefijo.
 
-## Resultados de estrés (preliminares)
+## Resultados de estrés
 
-Datos aleatorios sintéticos, medidos en un entorno en la nube. Deben repetirse en el equipo de entrega y con un dataset de fuente oficial.
+Dataset real: red vial de Toluca de Lerdo descargada de OpenStreetMap (Overpass API) con `scripts/descargar_osm.py`, y el registro de tráfico de 1,000,000 de caracteres que entregó el profesor. Medido con `scripts/estres_toluca.py` en un equipo local (Windows), semilla 42.
 
 | Prueba | Tamaño | Tiempo |
-|---|---|---|
-| KMP, patrón `RRVAR` | 1 millón de caracteres | 0.06 s |
+| ------ | ------ | ------ |
+| Ingesta y limpieza (`loaders.py`) | 46,801 nodos, 52,691 aristas | 0.44 s |
+| Lista de adyacencia | 46,801 nodos, 52,691 aristas | 0.06 s |
+| Dijkstra, 10 pares aleatorios (promedio) | 46,801 nodos, 52,691 aristas | 0.066 s |
+| Dijkstra, 10 pares aleatorios (máximo) | 46,801 nodos, 52,691 aristas | 0.102 s |
+| Kruskal | 46,801 nodos, 52,691 aristas | 0.095 s |
+| KMP, patrón `RRVAR` (364 coincidencias) | 1,000,000 de caracteres | 0.079 s |
+
+Para reproducirlo:
+
+```
+python scripts/descargar_osm.py
+python scripts/estres_toluca.py
+```
+
+Los tiempos quedan en `results/estres_toluca.csv`.
+
+Observaciones:
+
+- El árbol de expansión de Kruskal tiene 46,774 aristas, no 46,800: el recuadro de descarga corta calles en las orillas y el grafo queda en 27 componentes conexos, así que el resultado es un bosque.
+- El reporte de limpieza sale en ceros porque OSM ya viene limpio. La limpieza se prueba con datos sucios en las pruebas de los cargadores.
+- Edmonds-Karp no se midió con este grafo: las capacidades serían sintéticas.
+
+### Pruebas sintéticas (entorno en la nube)
+
+| Prueba | Tamaño | Tiempo |
+| ------ | ------ | ------ |
 | KMP, patrón `RRVAR` | 10 millones de caracteres | 0.59 s |
 | TSP | 10 nodos | 0.002 s |
 | TSP | 12 nodos | 0.077 s |
@@ -108,5 +133,8 @@ Una rama por funcionalidad, integración mediante Pull Requests y pruebas autom�
 
 ## Pendiente
 
-- [ ] Pruebas de estrés con un dataset masivo (OSM, INEGI o Kaggle) y capturas
-- [ ] Regresar las pruebas de los cargadores
+- [x] Pruebas de estrés con un dataset masivo real (Toluca, OSM) y el log de 1,000,000 de caracteres
+- [ ] Capturas de la terminal con los resultados, para el reporte
+- [ ] Pruebas de estrés de Edmonds-Karp, Mochila y TSP
+- [ ] Pruebas de los cargadores (PR de QA)
+- [ ] Repositorio privado en la organización de la clase
