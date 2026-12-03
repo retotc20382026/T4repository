@@ -1,1 +1,12 @@
+data/raw/
+data/full/
+*.zip
+*.pbf
+*.osm
+*.geojson
+
+results/
 __pycache__/
+*.pyc
+.venv/
+.pytest_cache/
