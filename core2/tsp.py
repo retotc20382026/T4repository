@@ -7,6 +7,8 @@ def tsp_ramificacion_poda(dist, inicio=0):
         raise ValueError("Se necesitan al menos 2 nodos")
     if any(len(f) != n for f in dist):
         raise ValueError("La matriz debe ser cuadrada")
+    if any(d < 0 for f in dist for d in f):
+        raise ValueError('distancia negativa')
     if not 0 <= inicio < n:
         raise ValueError("Nodo de inicio fuera de rango")
 
