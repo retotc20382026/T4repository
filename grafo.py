@@ -1,7 +1,8 @@
 import csv
 
 # valores de la columna Sentido que cuentan como calle de doble sentido
-DOBLE_SENTIDO = ("doble", "bidireccional", "ambos", "2")
+# "false" es para el csv original, donde la columna es Es_Un_Sentido
+DOBLE_SENTIDO = ("doble", "bidireccional", "ambos", "2", "false")
 
 
 def leer_calles(ruta):
