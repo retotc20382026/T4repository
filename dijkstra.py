@@ -44,6 +44,8 @@ class MinHeap:
 
 
 def dijkstra(grafo, origen, destino):
+    if origen not in grafo or destino not in grafo:
+        raise ValueError('nodo inexistente en el grafo')
     dist = {origen: 0}
     previo = {}
     heap = MinHeap()
@@ -57,6 +59,8 @@ def dijkstra(grafo, origen, destino):
         if d > dist[nodo]:
             continue
         for vecino, peso in grafo.get(nodo, []):
+            if peso < 0:
+                raise ValueError('Dijkstra no admite pesos negativos')
             nueva = d + peso
             if nueva < dist.get(vecino, float("inf")):
                 dist[vecino] = nueva
