@@ -3,8 +3,9 @@ from heapq import nsmallest
 
 
 def normalizar(texto):
-    t = unicodedata.normalize("NFD", texto.lower())
-    return "".join(c for c in t if unicodedata.category(c) != "Mn")
+    t = unicodedata.normalize('NFD', texto.lower())
+    t = ''.join(c for i, c in enumerate(t) if unicodedata.category(c) != 'Mn' or (c == chr(771) and t[i-1:i] == 'n'))
+    return unicodedata.normalize('NFC', t)
 
 
 class _Nodo:
@@ -26,6 +27,8 @@ class Trie:
         self._listo = False
 
     def insertar(self, palabra, frecuencia=1):
+        if frecuencia <= 0:
+            raise ValueError('La frecuencia debe ser mayor que cero')
         palabra = palabra.strip()
         clave = normalizar(palabra)
         if not clave:
@@ -70,6 +73,8 @@ class Trie:
         return nodo
 
     def autocompletar(self, prefijo, k=5):
+        if k < 0:
+            raise ValueError('k no puede ser negativo')
         if not self._listo:
             self.finalizar()
         nodo = self._nodo_prefijo(prefijo)
